@@ -1,0 +1,5 @@
+# Xabar is plain HTML/CSS/JS in public/ — there is no compile step.
+# npm dependencies (Express, Socket.io, …) are only used by server.js,
+# which Netlify does not run from this configuration.
+[build]
+  publish = "public"
