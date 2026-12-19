@@ -36,7 +36,10 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SESSION_HOURS = 12;
 // Test uchun: LOGIN_RATE_MAX ni oshirish mumkin. Ishlab chiqarishda 10 qoldiring.
 const LOGIN_RATE_MAX = parseInt(process.env.LOGIN_RATE_MAX || '10', 10);
-const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'data.db');
+// DATA_DIR: baza va yuklangan fayllar saqlanadigan papka. Hostingda doimiy disk (volume) ni shu papkaga ulang.
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'data.db');
 
 if (JWT_SECRET.length < 32) {
   console.error("XATO: .env faylida JWT_SECRET kamida 32 belgidan iborat bo'lishi kerak.");
@@ -45,7 +48,7 @@ if (JWT_SECRET.length < 32) {
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const UPLOAD_DIR = path.join(ROOT, 'uploads');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const STICKER_DIR = path.join(UPLOAD_DIR, 'stickers');
 fs.mkdirSync(STICKER_DIR, { recursive: true });
 
@@ -364,15 +367,6 @@ app.get('/api/me', requireAuth, (req, res) => {
   res.json({ sid: a.sid, name: a.name, role: a.role, muted: a.muted, muteReason: a.muteReason });
 });
 
-<<<<<<< HEAD
-app.get('/api/config', requireAuth, (req, res) => {
-  const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-  if (process.env.TURN_URL) {
-    iceServers.push({ urls: process.env.TURN_URL, username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
-  }
-  res.json({ iceServers, maxFileMb: maxFileBytes() / 1048576, maxMessageLen: maxMessageLen(), allowedExts: allowedExts() });
-});
-=======
 /* ICE serverlar: STUN + TURN. TURN'ni uch yo'ldan biri bilan ulash mumkin:
  *  1) METERED_DOMAIN + METERED_API_KEY (metered.ca: har so'rovda vaqtinchalik login/parol olinadi)
  *  2) TURN_URL (vergul bilan bir nechta) + TURN_USER + TURN_PASS (o'zingizning coturn'ingiz yoki boshqa provayder)
@@ -402,7 +396,6 @@ app.get('/api/config', requireAuth, wrap(async (req, res) => {
   const hasTurn = iceServers.some((s) => [].concat(s.urls).some((u) => /^turns?:/i.test(u)));
   res.json({ iceServers, hasTurn, maxFileMb: maxFileBytes() / 1048576, maxMessageLen: maxMessageLen(), allowedExts: allowedExts() });
 }));
->>>>>>> ba8bd78 (Xabar chat)
 
 /* ---------------------------------------------------------------------
  * 6. FAYL YUKLASH (multer + magic bytes tekshiruvi)
