@@ -364,6 +364,7 @@ app.get('/api/me', requireAuth, (req, res) => {
   res.json({ sid: a.sid, name: a.name, role: a.role, muted: a.muted, muteReason: a.muteReason });
 });
 
+<<<<<<< HEAD
 app.get('/api/config', requireAuth, (req, res) => {
   const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
   if (process.env.TURN_URL) {
@@ -371,6 +372,37 @@ app.get('/api/config', requireAuth, (req, res) => {
   }
   res.json({ iceServers, maxFileMb: maxFileBytes() / 1048576, maxMessageLen: maxMessageLen(), allowedExts: allowedExts() });
 });
+=======
+/* ICE serverlar: STUN + TURN. TURN'ni uch yo'ldan biri bilan ulash mumkin:
+ *  1) METERED_DOMAIN + METERED_API_KEY (metered.ca: har so'rovda vaqtinchalik login/parol olinadi)
+ *  2) TURN_URL (vergul bilan bir nechta) + TURN_USER + TURN_PASS (o'zingizning coturn'ingiz yoki boshqa provayder)
+ * Render kabi platformalarda UDP portlar yo'q, shuning uchun coturn'ni shu yerda emas, alohida joyda ishlating. */
+let meteredCache = { at: 0, servers: [] };
+async function getIceServers() {
+  const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+  if (process.env.METERED_DOMAIN && process.env.METERED_API_KEY) {
+    if (Date.now() - meteredCache.at > 30 * 60 * 1000) {
+      try {
+        const r = await fetch(`https://${process.env.METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${encodeURIComponent(process.env.METERED_API_KEY)}`, { signal: AbortSignal.timeout(5000) });
+        if (r.ok) { const list = await r.json(); if (Array.isArray(list) && list.length) meteredCache = { at: Date.now(), servers: list }; }
+        else console.error('Metered TURN: javob', r.status);
+      } catch (e) { console.error('Metered TURN olinmadi:', e.message); }
+    }
+    ice.push(...meteredCache.servers);
+  }
+  if (process.env.TURN_URL) {
+    const urls = process.env.TURN_URL.split(',').map((u) => u.trim()).filter(Boolean);
+    ice.push({ urls, username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
+  }
+  return ice;
+}
+
+app.get('/api/config', requireAuth, wrap(async (req, res) => {
+  const iceServers = await getIceServers();
+  const hasTurn = iceServers.some((s) => [].concat(s.urls).some((u) => /^turns?:/i.test(u)));
+  res.json({ iceServers, hasTurn, maxFileMb: maxFileBytes() / 1048576, maxMessageLen: maxMessageLen(), allowedExts: allowedExts() });
+}));
+>>>>>>> ba8bd78 (Xabar chat)
 
 /* ---------------------------------------------------------------------
  * 6. FAYL YUKLASH (multer + magic bytes tekshiruvi)
